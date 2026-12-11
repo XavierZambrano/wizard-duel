@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
-import { affordablePower, endTurn, MAX_SPELL_CHARS, MAX_TURNS, resolveSpell, type CastResponse, type Turn } from "../../../lib/game";
+import { affordablePower, endTurn, MAX_SPELL_CHARS, MAX_TURNS, resolveSpell, type CastResponse, type Duel, type Turn } from "../../../lib/game";
 import { decodeDuel, encodeDuel } from "../../../lib/duel-token";
 import { allow, clientIp, LIMITS, markTurn, turnPlayed, visitorId } from "../../../lib/rate-limit";
 import { judgeTurn, RefereeError } from "../../../lib/referee";
+import { saveTurn } from "../../../lib/db";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
     return fail("The magic sputtered. Try again.", 502);
   }
 
+  const before: Duel = structuredClone(duel);
   const playerResult = resolveSpell(duel, "player", ruling.player);
   let enemyResult = null;
   if (duel.enemy_hp > 0) {
@@ -59,5 +61,10 @@ export async function POST(req: Request) {
     player_result: playerResult,
     enemy_result: enemyResult,
   };
+
+  // Supabase is the record of every turn; its unique (duel, turn) key refuses replayed tokens
+  // across all server instances (the in-memory check above only covers one).
+  if ((await saveTurn(before, duel, turn, vid)) === "replay") return fail("That turn was already played.", 409);
+
   return Response.json({ duel, turn, token: encodeDuel(duel) } satisfies CastResponse);
 }

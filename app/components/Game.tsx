@@ -340,6 +340,9 @@ export default function Game() {
           <button className="btn-primary" disabled={busy} onClick={() => startDuel()}>
             {busy ? "Summoning…" : "Start duel"}
           </button>
+          <a className="grimoire-link" href="/grimoire">
+            📖 Read the Grand Grimoire
+          </a>
           {error && <p className="error">{error}</p>}
         </section>
       )}
@@ -410,6 +413,9 @@ export default function Game() {
               <button className="btn-primary" onClick={() => startDuel()} disabled={busy}>
                 Duel again
               </button>
+              <a className="grimoire-link" href="/grimoire">
+                📖 {duel.status === "won" ? "See your spell in the Grand Grimoire" : "Read the Grand Grimoire"}
+              </a>
               {error && <p className="error">{error}</p>}
             </section>
           )}

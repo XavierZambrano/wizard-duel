@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { newDuel } from "../../../lib/game";
 import { encodeDuel } from "../../../lib/duel-token";
 import { allow, clientIp, LIMITS, visitorId } from "../../../lib/rate-limit";
+import { saveNewDuel } from "../../../lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -13,5 +14,6 @@ export async function POST(req: Request) {
   }
   const body = await req.json().catch(() => ({}));
   const duel = newDuel(randomUUID(), typeof body?.playerName === "string" ? body.playerName : undefined);
+  await saveNewDuel(duel, vid);
   return Response.json({ duel, token: encodeDuel(duel) });
 }
